@@ -20,6 +20,12 @@ public class PhoneBook {
     public int getCount() {
         return subscribers.size();
     }
+    public Subscriber getSubscriber(int index) {
+        if (index < 0 || index >= subscribers.size()) {
+            throw new SubscriberNotFoundException(index + 1);
+        }
+        return subscribers.get(index);
+    }
 
     public void deleteSubscriber(int index) {
         if (index < 0 || index >= subscribers.size()) {
@@ -29,10 +35,11 @@ public class PhoneBook {
     }
 
     public void editSubscriber(int index, String surname, String name,
-                                  String phone1, String phone2, String phone3) {
+                               String phone1, String phone2, String phone3) {
         if (index < 0 || index >= subscribers.size()) {
             throw new SubscriberNotFoundException(index + 1);
         }
+        checkData(surname, phone1);
         Subscriber subscriber = subscribers.get(index);
         subscriber.setSurname(surname);
         subscriber.setName(name);
@@ -69,7 +76,7 @@ public class PhoneBook {
                 .thenComparing(Subscriber::getPhone1));
     }
 
-    private void checkData(String surname, String phone1) {
+    public static void checkData(String surname, String phone1) {
         if (surname == null || surname.isEmpty()) {
             throw new SubscriberDataException("Фамилия не может быть пустой");
         }
