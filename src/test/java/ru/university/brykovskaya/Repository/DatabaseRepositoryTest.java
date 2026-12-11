@@ -3,7 +3,6 @@ package ru.university.brykovskaya.Repository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ru.university.brykovskaya.Exception.DatabaseException;
-import ru.university.brykovskaya.Model.PhoneBook;
 import ru.university.brykovskaya.Model.Subscriber;
 
 import java.nio.file.Path;
@@ -27,9 +26,9 @@ public class DatabaseRepositoryTest {
         repository.insert(s);
         assertTrue(s.getId() > 0);
 
-        PhoneBook loaded = repository.load();
-        assertEquals(1, loaded.getCount());
-        assertEquals("Иванов", loaded.getSubscribers().get(0).getSurname());
+        var loaded = repository.findAll();
+        assertEquals(1, loaded.size());
+        assertEquals("Иванов", loaded.get(0).getSurname());
     }
 
     @Test
@@ -41,7 +40,7 @@ public class DatabaseRepositoryTest {
         s.setPhone2("222");
         repository.update(s);
 
-        assertEquals("222", repository.load().getSubscribers().get(0).getPhone2());
+        assertEquals("222", repository.findAll().get(0).getPhone2());
     }
 
     @Test
@@ -51,12 +50,37 @@ public class DatabaseRepositoryTest {
         repository.insert(s);
 
         repository.delete(s.getId());
-        assertEquals(0, repository.load().getCount());
+        assertEquals(0, repository.findAll().size());
     }
 
     @Test
     public void deleteUnknownIdThrowsException() {
         DatabaseRepository repository = createRepository();
         assertThrows(DatabaseException.class, () -> repository.delete(999));
+    }
+
+    @Test
+    public void findBySurnameIgnoresRussianCase() {
+        DatabaseRepository repository = createRepository();
+        repository.insert(new Subscriber("Иванов", "Иван", "111", "", ""));
+
+        assertEquals(1, repository.findBySurname("иВАНОВ").size());
+    }
+
+    @Test
+    public void findByPhoneChecksAllPhones() {
+        DatabaseRepository repository = createRepository();
+        repository.insert(new Subscriber("Иванов", "Иван", "111", "222", "333"));
+
+        assertEquals(1, repository.findByPhone("333").size());
+    }
+
+    @Test
+    public void findAllSortsBySurname() {
+        DatabaseRepository repository = createRepository();
+        repository.insert(new Subscriber("петров", "Пётр", "222", "", ""));
+        repository.insert(new Subscriber("Иванов", "Иван", "111", "", ""));
+
+        assertEquals("Иванов", repository.findAll().get(0).getSurname());
     }
 }

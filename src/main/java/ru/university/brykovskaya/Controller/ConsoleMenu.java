@@ -2,19 +2,17 @@ package ru.university.brykovskaya.Controller;
 
 import ru.university.brykovskaya.Model.PhoneBook;
 import ru.university.brykovskaya.Exception.BusinessException;
-import ru.university.brykovskaya.Exception.DatabaseException;
+import ru.university.brykovskaya.Exception.SubscriberNotFoundException;
 import ru.university.brykovskaya.Model.Subscriber;
 import ru.university.brykovskaya.Repository.DatabaseRepository;
 import java.util.Scanner;
-import java.util.ArrayList;
+import java.util.List;
 
 public class ConsoleMenu {
-    private PhoneBook phoneBook;
     private DatabaseRepository repository;
     private Scanner scanner = new Scanner(System.in);
 
-    public ConsoleMenu(PhoneBook phoneBook, DatabaseRepository repository) {
-        this.phoneBook = phoneBook;
+    public ConsoleMenu(DatabaseRepository repository) {
         this.repository = repository;
     }
 
@@ -23,22 +21,26 @@ public class ConsoleMenu {
         while (running) {
             printMenu();
             String choice = scanner.nextLine();
-            if (choice.equals("1")) {
-                showAll();
-            } else if (choice.equals("2")) {
-                addSubscriber();
-            } else if (choice.equals("3")) {
-                deleteSubscriber();
-            } else if (choice.equals("4")) {
-                editSubscriber();
-            } else if (choice.equals("5")) {
-                searchBySurname();
-            } else if (choice.equals("6")) {
-                searchByPhone();
-            } else if (choice.equals("0")) {
-                running = false;
-            } else {
-                System.out.println("Неверный пункт меню");
+            try {
+                if (choice.equals("1")) {
+                    showAll();
+                } else if (choice.equals("2")) {
+                    addSubscriber();
+                } else if (choice.equals("3")) {
+                    deleteSubscriber();
+                } else if (choice.equals("4")) {
+                    editSubscriber();
+                } else if (choice.equals("5")) {
+                    searchBySurname();
+                } else if (choice.equals("6")) {
+                    searchByPhone();
+                } else if (choice.equals("0")) {
+                    running = false;
+                } else {
+                    System.out.println("Неверный пункт меню");
+                }
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage());
             }
         }
         System.out.println("Программа завершена");
@@ -58,17 +60,25 @@ public class ConsoleMenu {
         System.out.print("Выберите пункт: ");
     }
 
-    private void showAll() {
-        if (phoneBook.getCount() == 0) {
+    private List<Subscriber> showAll() {
+        List<Subscriber> subscribers = repository.findAll();
+        if (subscribers.isEmpty()) {
             System.out.println("Справочник пуст");
-            return;
+            return subscribers;
         }
-        phoneBook.sortSubscribers();
         int number = 1;
-        for (Subscriber subscriber : phoneBook.getSubscribers()) {
+        for (Subscriber subscriber : subscribers) {
             System.out.println(number + ". " + subscriber);
             number++;
         }
+        return subscribers;
+    }
+
+    private Subscriber getByNumber(List<Subscriber> subscribers, int number) {
+        if (number < 1 || number > subscribers.size()) {
+            throw new SubscriberNotFoundException(number);
+        }
+        return subscribers.get(number - 1);
     }
 
     private void addSubscriber() {
@@ -85,13 +95,8 @@ public class ConsoleMenu {
 
         try {
             Subscriber subscriber = new Subscriber(surname, name, phone1, phone2, phone3);
-            phoneBook.addSubscriber(subscriber);
-            try {
-                repository.insert(subscriber);
-            } catch (DatabaseException e) {
-                phoneBook.deleteSubscriber(phoneBook.getCount() - 1);
-                throw e;
-            }
+            PhoneBook.checkData(surname, phone1);
+            repository.insert(subscriber);
             System.out.println("Абонент добавлен");
         } catch (BusinessException e) {
             System.out.println("Ошибка: " + e.getMessage());
@@ -99,18 +104,16 @@ public class ConsoleMenu {
     }
 
     private void deleteSubscriber() {
-        if (phoneBook.getCount() == 0) {
-            System.out.println("Справочник пуст");
+        List<Subscriber> subscribers = showAll();
+        if (subscribers.isEmpty()) {
             return;
         }
-        showAll();
         System.out.print("Введите номер абонента для удаления: ");
         String text = scanner.nextLine();
         try {
             int number = Integer.parseInt(text);
-            Subscriber subscriber = phoneBook.getSubscriber(number - 1);
+            Subscriber subscriber = getByNumber(subscribers, number);
             repository.delete(subscriber.getId());
-            phoneBook.deleteSubscriber(number - 1);
             System.out.println("Абонент удалён");
         } catch (NumberFormatException e) {
             System.out.println("Нужно ввести число");
@@ -120,17 +123,15 @@ public class ConsoleMenu {
     }
 
     private void editSubscriber() {
-        if (phoneBook.getCount() == 0) {
-            System.out.println("Справочник пуст");
+        List<Subscriber> subscribers = showAll();
+        if (subscribers.isEmpty()) {
             return;
         }
-        showAll();
         System.out.print("Введите номер абонента для редактирования: ");
         String text = scanner.nextLine();
         try {
             int number = Integer.parseInt(text);
-            int index = number - 1;
-            Subscriber old = phoneBook.getSubscriber(index);
+            Subscriber old = getByNumber(subscribers, number);
 
             System.out.println("Чтобы не менять поле, просто нажмите Enter.");
             System.out.println("Чтобы очистить телефон 2 или 3, введите знак -");
@@ -169,8 +170,8 @@ public class ConsoleMenu {
                 phone3 = "";
             }
 
-            phoneBook.editSubscriber(index, surname, name, phone1, phone2, phone3);
-            repository.update(old);
+            PhoneBook.checkData(surname, phone1);
+            repository.update(new Subscriber(old.getId(), surname, name, phone1, phone2, phone3));
             System.out.println("Данные абонента изменены");
         } catch (NumberFormatException e) {
             System.out.println("Нужно ввести число");
@@ -182,7 +183,7 @@ public class ConsoleMenu {
     private void searchBySurname() {
         System.out.print("Введите фамилию: ");
         String surname = scanner.nextLine();
-        ArrayList<Subscriber> found = phoneBook.findBySurname(surname);
+        List<Subscriber> found = repository.findBySurname(surname);
         if (found.isEmpty()) {
             System.out.println("Никого не найдено");
             return;
@@ -196,7 +197,7 @@ public class ConsoleMenu {
     private void searchByPhone() {
         System.out.print("Введите номер телефона: ");
         String phone = scanner.nextLine();
-        ArrayList<Subscriber> found = phoneBook.findByPhone(phone);
+        List<Subscriber> found = repository.findByPhone(phone);
         if (found.isEmpty()) {
             System.out.println("Никого не найдено");
             return;

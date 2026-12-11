@@ -35,7 +35,7 @@ public class PhoneBook {
     }
 
     public void editSubscriber(int index, String surname, String name,
-                                  String phone1, String phone2, String phone3) {
+                               String phone1, String phone2, String phone3) {
         if (index < 0 || index >= subscribers.size()) {
             throw new SubscriberNotFoundException(index + 1);
         }
@@ -76,7 +76,7 @@ public class PhoneBook {
                 .thenComparing(Subscriber::getPhone1));
     }
 
-    private void checkData(String surname, String phone1) {
+    public static void checkData(String surname, String phone1) {
         if (surname == null || surname.isEmpty()) {
             throw new SubscriberDataException("Фамилия не может быть пустой");
         }

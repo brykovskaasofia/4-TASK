@@ -1,8 +1,8 @@
 package ru.university.brykovskaya.Repository;
 
 import ru.university.brykovskaya.Exception.DatabaseException;
-import ru.university.brykovskaya.Model.PhoneBook;
 import ru.university.brykovskaya.Model.Subscriber;
+import org.sqlite.Function;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,6 +10,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 public class DatabaseRepository {
     private final String url;
@@ -35,26 +37,56 @@ public class DatabaseRepository {
         }
     }
 
-    public PhoneBook load() {
-        PhoneBook phoneBook = new PhoneBook();
+    private Connection connect() throws SQLException {
+        Connection conn = DriverManager.getConnection(url);
+        Function.create(conn, "RU_LOWER", new Function() {
+            @Override
+            protected void xFunc() throws SQLException {
+                String value = value_text(0);
+                result(value == null ? "" : value.toLowerCase());
+            }
+        });
+        return conn;
+    }
+
+    public List<Subscriber> findAll() {
+        return select("");
+    }
+
+    public List<Subscriber> findBySurname(String surname) {
+        return select("WHERE RU_LOWER(surname) = RU_LOWER(?) ", surname);
+    }
+
+    public List<Subscriber> findByPhone(String phone) {
+        return select("WHERE ? IN (phone1, phone2, phone3) ", phone);
+    }
+
+    private List<Subscriber> select(String where, String... params) {
+        List<Subscriber> result = new ArrayList<>();
         String sql = "SELECT id, surname, name, phone1, phone2, phone3 "
-                + "FROM subscribers ORDER BY id";
-        try (Connection conn = DriverManager.getConnection(url);
-             Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-            while (rs.next()) {
-                phoneBook.addSubscriber(new Subscriber(
-                        rs.getInt("id"),
-                        rs.getString("surname"),
-                        rs.getString("name"),
-                        rs.getString("phone1"),
-                        rs.getString("phone2"),
-                        rs.getString("phone3")));
+                + "FROM subscribers "
+                + where
+                + "ORDER BY RU_LOWER(surname), RU_LOWER(name), phone1";
+        try (Connection conn = connect();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setString(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Subscriber(
+                            rs.getInt("id"),
+                            rs.getString("surname"),
+                            rs.getString("name"),
+                            rs.getString("phone1"),
+                            rs.getString("phone2"),
+                            rs.getString("phone3")));
+                }
             }
         } catch (SQLException e) {
             throw new DatabaseException("Не удалось прочитать данные из базы: " + e.getMessage(), e);
         }
-        return phoneBook;
+        return result;
     }
 
     public void insert(Subscriber s) {
