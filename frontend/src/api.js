@@ -25,3 +25,6 @@ async function request(path = '', { method = 'GET', body, signal } = {}) {
 export const listSubscribers = (signal) => request('/all', { signal });
 export const searchSubscribers = (field, value, signal) =>
   request('/search?' + field + '=' + encodeURIComponent(value), { signal });
+export const createSubscriber = (data) => request('', { method: 'POST', body: data });
+export const updateSubscriber = (id, data) => request('/' + id, { method: 'PUT', body: data });
+export const deleteSubscriber = (id) => request('/' + id, { method: 'DELETE' });
