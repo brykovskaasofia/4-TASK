@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: phonebook
+
+  datasource:
+    url: jdbc:sqlite:${phonebook.db-file}
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 1
+
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+
+phonebook:
+  db-file: phonebook.db

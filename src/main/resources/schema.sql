@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS subscribers (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    surname TEXT NOT NULL,
+    name    TEXT NOT NULL DEFAULT '',
+    phone1  TEXT NOT NULL,
+    phone2  TEXT NOT NULL DEFAULT '',
+    phone3  TEXT NOT NULL DEFAULT ''
+);
