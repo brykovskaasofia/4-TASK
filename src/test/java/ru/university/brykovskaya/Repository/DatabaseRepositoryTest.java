@@ -2,6 +2,7 @@ package ru.university.brykovskaya.Repository;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ru.university.brykovskaya.Config.SchemaInitializer;
 import ru.university.brykovskaya.Exception.DatabaseException;
 import ru.university.brykovskaya.Model.Subscriber;
 
@@ -15,7 +16,9 @@ public class DatabaseRepositoryTest {
     Path tempDir;
 
     private DatabaseRepository createRepository() {
-        return new DatabaseRepository(tempDir.resolve("test.db").toString());
+        String dbFile = tempDir.resolve("test.db").toString();
+        SchemaInitializer.run(dbFile);
+        return new DatabaseRepository(dbFile);
     }
 
     @Test

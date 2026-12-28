@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ru.university.brykovskaya.Api.SubscriberRequest;
+import ru.university.brykovskaya.Config.SchemaInitializer;
 import ru.university.brykovskaya.Exception.SubscriberDataException;
 import ru.university.brykovskaya.Exception.SubscriberNotFoundException;
 import ru.university.brykovskaya.Repository.DatabaseRepository;
@@ -21,8 +22,9 @@ public class SubscriberServiceTest {
 
     @BeforeEach
     public void setUp() {
-        service = new SubscriberService(
-                new DatabaseRepository(tempDir.resolve("test.db").toString()));
+        String dbFile = tempDir.resolve("test.db").toString();
+        SchemaInitializer.run(dbFile);
+        service = new SubscriberService(new DatabaseRepository(dbFile));
     }
 
     private SubscriberRequest request(String surname, String name,

@@ -1,5 +1,7 @@
 package ru.university.brykovskaya.Repository;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Repository;
 import ru.university.brykovskaya.Exception.DatabaseException;
 import ru.university.brykovskaya.Model.Subscriber;
 import org.sqlite.Function;
@@ -13,28 +15,12 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 public class DatabaseRepository {
     private final String url;
 
-    public DatabaseRepository(String dbFile) {
+    public DatabaseRepository(@Value("${phonebook.db-file}") String dbFile) {
         this.url = "jdbc:sqlite:" + dbFile;
-        createTable();
-    }
-
-    private void createTable() {
-        String sql = "CREATE TABLE IF NOT EXISTS subscribers ("
-                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                + "surname TEXT NOT NULL, "
-                + "name TEXT NOT NULL DEFAULT '', "
-                + "phone1 TEXT NOT NULL, "
-                + "phone2 TEXT NOT NULL DEFAULT '', "
-                + "phone3 TEXT NOT NULL DEFAULT '')";
-        try (Connection conn = DriverManager.getConnection(url);
-             Statement st = conn.createStatement()) {
-            st.execute(sql);
-        } catch (SQLException e) {
-            throw new DatabaseException("Не удалось создать таблицу: " + e.getMessage(), e);
-        }
     }
 
     private Connection connect() throws SQLException {
